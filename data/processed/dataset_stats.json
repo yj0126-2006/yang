@@ -1,0 +1,53 @@
+{
+  "image_size": [
+    [
+      200,
+      200
+    ]
+  ],
+  "pixel_mean_0_255": 128.28468977777777,
+  "pixel_std_0_255": 54.21168044196326,
+  "per_class_pixel_mean": {
+    "crazing": 141.10711583333332,
+    "inclusion": 106.36637483333334,
+    "patches": 132.51052383333334,
+    "pitted_surface": 176.66572658333334,
+    "rolled-in_scale": 117.91260766666666,
+    "scratches": 95.14578991666667
+  },
+  "total_images": 1800,
+  "num_classes": 6,
+  "class_names": [
+    "crazing",
+    "inclusion",
+    "patches",
+    "pitted_surface",
+    "rolled-in_scale",
+    "scratches"
+  ],
+  "train_images": 1440,
+  "validation_images": 360,
+  "per_class_count": {
+    "crazing": 300,
+    "inclusion": 300,
+    "patches": 300,
+    "pitted_surface": 300,
+    "rolled-in_scale": 300,
+    "scratches": 300
+  },
+  "preprocess": {
+    "gray": true,
+    "resize": [
+      200,
+      200
+    ],
+    "normalize": "divide_by_255_to_0_1",
+    "augmentations": [
+      "rot90",
+      "flip_h",
+      "bright_0.8",
+      "bright_1.2",
+      "noise_s10"
+    ]
+  }
+}

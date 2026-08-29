@@ -1,0 +1,53 @@
+{
+  "stage": "01-数据准备",
+  "recorded_at": "2026-08-29 11:15:00",
+  "project": "基于机器视觉的工件表面缺陷检测系统设计与实现",
+  "repository": "https://github.com/yj0126-2006/yang",
+  "user_requirement": "控制电脑完成课程设计准备：1) 数据来源整理（公开数据集给出有效链接，/data 下写说明并在 README 说明）；2) 数据预处理（编写预处理程序，更新 /data 预处理后数据文件或索引，同步更新 README）；3) 创建 prompt 目录记录与 AI 的交流记录 JSON，后续每阶段同步更新；并登录 GitHub 仓库提交。",
+  "ai_tool": "豆包 AI（电脑端）",
+  "key_prompts": [
+    {
+      "step": "登录 GitHub",
+      "action": "使用浏览器控制打开 https://github.com/yj0126-2006/yang，请求用户接管完成账号登录",
+      "result": "成功登录 GitHub 账号 yj0126-2006"
+    },
+    {
+      "step": "克隆仓库",
+      "action": "安装 Git for Windows，将仓库克隆到本地工作目录",
+      "result": "仓库克隆成功，含 README.md、选题说明.md、方案设计.md、学习笔记.md"
+    },
+    {
+      "step": "数据来源确认",
+      "action": "检索并验证 NEU 表面缺陷数据集的有效公开链接（东北大学官方主页 + Kaggle 镜像），并实际从 Kaggle 匿名下载完整数据集",
+      "result": "成功下载 NEU-DET 数据集：6 类缺陷、1800 张 200×200 灰度图（train 1440 / validation 360），约 27MB"
+    },
+    {
+      "step": "编写数据说明与下载脚本",
+      "action": "编写 data/README.md（来源链接、下载方式、目录结构、引用方式）与 data/download_data.py（一键下载脚本）",
+      "result": "完成，链接均已验证有效"
+    },
+    {
+      "step": "编写并运行数据预处理程序",
+      "action": "编写 scripts/preprocess.py：灰度化、尺寸统一、像素归一化、图像增强（旋转/翻转/亮度/噪声），生成索引与统计",
+      "result": "运行成功，生成 dataset_index.csv（1800 条含 label）、class_labels.json、dataset_stats.json、6 张样例图、30 张增强演示图"
+    },
+    {
+      "step": "更新 README",
+      "action": "重写根 README.md，补充项目结构、数据来源（有效链接）、数据预处理说明与进度",
+      "result": "完成"
+    }
+  ],
+  "deliverables": [
+    "data/README.md",
+    "data/download_data.py",
+    "data/raw/samples/（6 张样例图）",
+    "data/processed/dataset_index.csv",
+    "data/processed/class_labels.json",
+    "data/processed/dataset_stats.json",
+    "data/processed/augmented_samples/（30 张增强演示图）",
+    "scripts/preprocess.py",
+    "README.md（更新）",
+    "prompt/（本记录）"
+  ],
+  "notes": "本记录在上下文压缩前已备份。后续每个阶段（算法开发、模型训练、上位机开发、数据库集成）需同步更新本目录下的交流记录。"
+}

@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# 原始大数据不随仓库分发（按 data/README.md 用脚本下载）
+data/raw/NEU-DET/
+data/raw/*.zip
+
+# IDE
+.idea/
+.vscode/
+*.swp
