@@ -26,21 +26,30 @@
 | 来源 | 链接 | 说明 |
 |------|------|------|
 | 官方主页（东北大学） | http://faculty.neu.edu.cn/songkechen/zh_CN/zdylm/263270/list/index.htm | 数据集官方发布页，含 Google Drive / 百度网盘下载 |
-| Kaggle 镜像 | https://www.kaggle.com/datasets/kaustubhdikshit/neu-surface-defect-database | 可直接通过 API 匿名下载，本项目使用该源 |
+| Kaggle 镜像 | https://www.kaggle.com/datasets/kaustubhdikshit/neu-surface-defect-database | 可通过 API 匿名下载 |
+| GitCode 镜像（本项目实际使用） | https://gitcode.com/open-source-toolkit/fa031 | NEU-DET 完整数据集（YOLO 标注格式，1800 张），国内网络下载快 |
 | 官方备用地址 | http://faculty.neu.edu.cn/yunhyan/NEU_surface_defect_database.html | 官方备用入口 |
 
-> 说明：Kaggle 镜像与官方数据集内容一致，均包含 6 类 1800 张图像及其标注。以上链接在
-> 2026-08-29 已逐一验证有效。
+> 说明：GitCode 镜像内容与官方/Kaggle 一致，均为 6 类 1800 张图像。因国内网络下 GitCode
+> 下载速度远快于 Kaggle，本项目**实际下载使用 GitCode 镜像**（YOLO 格式），并通过
+> `scripts/convert_yolo_to_class_dirs.py` 转换为分类友好目录结构。以上链接均在 2026-09-02 验证有效。
 
 ## 三、下载方式
 
-方式一（推荐，Kaggle 匿名直链）：
+方式一（推荐，GitCode 国内镜像，速度快）：
+```bash
+git clone --depth 1 https://gitcode.com/open-source-toolkit/fa031.git data/raw/gitcode_neu
+tar -xf data/raw/gitcode_neu/NEU-DET.zip -C data/raw/
+python scripts/convert_yolo_to_class_dirs.py      # 转换为分类目录结构
+```
+
+方式二（Kaggle 匿名直链）：
 ```bash
 curl -L -o data/raw/neu.zip https://www.kaggle.com/api/v1/datasets/download/kaustubhdikshit/neu-surface-defect-database
 tar -xf data/raw/neu.zip -C data/raw/
 ```
 
-方式二（一键脚本）：
+方式三（一键脚本，默认 Kaggle 源）：
 ```bash
 python data/download_data.py
 ```

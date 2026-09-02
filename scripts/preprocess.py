@@ -114,8 +114,11 @@ def compute_stats(df: pd.DataFrame, raw_dir: Path):
     }
 
 
-def augment_image(img):
-    """对单张灰度图做基础数据增强，返回 (名称后缀, 增强后图像) 列表。"""
+def augment_image(img, seed=42):
+    """对单张灰度图做基础数据增强，返回 (名称后缀, 增强后图像) 列表。
+
+    使用固定随机种子生成高斯噪声，保证多次运行增强结果可复现（避免 git 噪音）。
+    """
     h, w = img.shape
     augs = {}
     # 90° 旋转
@@ -125,8 +128,9 @@ def augment_image(img):
     # 亮度调整（增益 0.8 / 1.2）
     augs["bright_0.8"] = np.clip(img * 0.8, 0, 255).astype(np.uint8)
     augs["bright_1.2"] = np.clip(img * 1.2, 0, 255).astype(np.uint8)
-    # 高斯噪声（sigma=10）
-    noise = np.random.normal(0, 10, (h, w)).astype(np.float32)
+    # 高斯噪声（sigma=10），固定种子保证可复现
+    rng = np.random.default_rng(seed)
+    noise = rng.normal(0, 10, (h, w)).astype(np.float32)
     augs["noise_s10"] = np.clip(img.astype(np.float32) + noise, 0, 255).astype(np.uint8)
     return augs
 

@@ -6,6 +6,12 @@
 - 默认使用 SQLite（零配置、开箱即用，便于课程演示）
 - 支持通过配置切换到 MySQL（与方案设计中的 MySQL 8.0 保持一致）
 
+线程安全说明：
+  Flask 以多线程方式处理并发请求，而 SQLite 连接默认只能在其创建线程内使用。
+  本模块使用 threading.local 为每个线程维护独立的数据库连接，避免跨线程使用
+  连接导致的 "SQLite objects created in a thread can only be used in that same
+  thread" 错误。
+
 表结构：
   detection_records  检测记录表
 """
@@ -14,6 +20,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import threading
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -51,7 +58,11 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 # 数据库封装（SQLite / MySQL 抽象）
 # --------------------------------------------------------------------------- #
 class Database:
-    """检测记录数据库。默认 SQLite；backend='mysql' 时使用 MySQL。"""
+    """检测记录数据库。默认 SQLite；backend='mysql' 时使用 MySQL。
+
+    连接采用线程本地（threading.local）管理：每个线程首次访问时创建独立连接，
+    保证 Flask 多线程请求下每个线程使用的连接都是其自身创建的。
+    """
 
     def __init__(
         self,
@@ -62,18 +73,22 @@ class Database:
         self.backend = backend.lower()
         self.sqlite_path = sqlite_path
         self.mysql_config = mysql_config or {}
-        self._conn = None
-        self._connect()
+        self._local = threading.local()
+        self._init_tables()
 
     # ---------------- 连接 ----------------
-    def _connect(self):
-        if self.backend == "mysql":
-            self._conn = self._connect_mysql()
-        else:
-            Path(self.sqlite_path).parent.mkdir(parents=True, exist_ok=True)
-            self._conn = sqlite3.connect(self.sqlite_path)
-            self._conn.row_factory = sqlite3.Row
-        self._init_tables()
+    def _get_conn(self):
+        """获取当前线程的数据库连接（懒创建）。"""
+        conn = getattr(self._local, "conn", None)
+        if conn is None:
+            if self.backend == "mysql":
+                conn = self._connect_mysql()
+            else:
+                Path(self.sqlite_path).parent.mkdir(parents=True, exist_ok=True)
+                conn = sqlite3.connect(self.sqlite_path)
+                conn.row_factory = sqlite3.Row
+            self._local.conn = conn
+        return conn
 
     def _connect_mysql(self):
         import pymysql
@@ -89,13 +104,14 @@ class Database:
         )
 
     def _init_tables(self):
-        with self._conn:
+        conn = self._get_conn()
+        with conn:
             if self.backend == "mysql":
-                cur = self._conn.cursor()
+                cur = conn.cursor()
                 cur.execute(CREATE_TABLE_SQL)
                 cur.close()
             else:
-                self._conn.execute(CREATE_TABLE_SQL)
+                conn.execute(CREATE_TABLE_SQL)
 
     # ---------------- 写入 ----------------
     def insert_record(
@@ -119,8 +135,9 @@ class Database:
             json.dumps(features, ensure_ascii=False) if features else None,
             detect_time,
         )
-        with self._conn:
-            cur = self._conn.cursor()
+        conn = self._get_conn()
+        with conn:
+            cur = conn.cursor()
             cur.execute(INSERT_SQL, params)
             new_id = int(cur.lastrowid)
             if self.backend != "mysql":
@@ -153,8 +170,9 @@ class Database:
         sql += " ORDER BY id DESC LIMIT ?"
         params.append(int(limit))
 
-        with self._conn:
-            cur = self._conn.cursor()
+        conn = self._get_conn()
+        with conn:
+            cur = conn.cursor()
             cur.execute(sql, params)
             rows = cur.fetchall()
             if self.backend != "mysql":
@@ -180,20 +198,20 @@ class Database:
         }
 
     def _count(self, sql: str) -> int:
-        with self._conn:
-            cur = self._conn.cursor()
+        conn = self._get_conn()
+        with conn:
+            cur = conn.cursor()
             cur.execute(sql)
             row = cur.fetchone()
             if self.backend != "mysql":
-                val = int(row["c"]) if row else 0
                 cur.close()
-            else:
-                val = int(row["c"]) if row else 0
+            val = int(row["c"]) if row else 0
             return val
 
     def _group(self, column: str) -> Dict[str, int]:
-        with self._conn:
-            cur = self._conn.cursor()
+        conn = self._get_conn()
+        with conn:
+            cur = conn.cursor()
             cur.execute(f"SELECT {column} AS k, COUNT(*) AS c FROM detection_records GROUP BY {column}")
             rows = cur.fetchall()
             if self.backend != "mysql":
@@ -203,9 +221,17 @@ class Database:
 
     # ---------------- 生命周期 ----------------
     def close(self):
-        if self._conn:
-            self._conn.close()
-            self._conn = None
+        """关闭当前线程持有的数据库连接。"""
+        conn = getattr(self._local, "conn", None)
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:  # noqa: BLE001
+                pass
+            self._local.conn = None
 
     def __del__(self):
-        self.close()
+        try:
+            self.close()
+        except Exception:  # noqa: BLE001
+            pass

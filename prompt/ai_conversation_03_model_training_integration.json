@@ -1,0 +1,58 @@
+{
+  "stage": "03-模型训练与集成调试",
+  "recorded_at": "2026-09-02",
+  "project": "基于机器视觉的工件表面缺陷检测系统设计与实现",
+  "repository": "https://github.com/yj0126-2006/yang",
+  "task_requirement": "制造智能技术课程设计任务书：数据就绪后完成模型训练、端到端集成验证，达到可现场演示状态；保留 prompt/会话日志。",
+  "ai_tool": "豆包 AI（电脑端）",
+  "key_prompts": [
+    {
+      "step": "数据源切换与下载",
+      "action": "Kaggle 直链下载过慢（约 1MB/分钟），改用 GitCode 国内镜像 https://gitcode.com/open-source-toolkit/fa031 克隆 NEU-DET 数据集（26MB，秒级完成）",
+      "result": "完成；下载速度快，数据集完整（1800 张）"
+    },
+    {
+      "step": "数据格式转换",
+      "action": "GitCode 镜像为 YOLO 检测格式（train/valid 扁平 images+labels），编写 scripts/convert_yolo_to_class_dirs.py 转换为分类目录结构 train/validation + <类别>（每类 240/60）",
+      "result": "完成；转换脚本入库，保证可复现"
+    },
+    {
+      "step": "数据预处理复现",
+      "action": "运行 scripts/preprocess.py 重新生成索引/统计/增强演示；将增强高斯噪声改为固定随机种子（default_rng(seed)），保证多次运行可复现",
+      "result": "完成；data/processed/ 产物更新，1800 张（train 1440 / validation 360）"
+    },
+    {
+      "step": "模型训练",
+      "action": "修复 scripts/train_model.py 的 sys.path（直接运行时找不到 app 包），运行全量训练 SVM + 随机森林",
+      "result": "完成；随机森林验证精度 94.17%，SVM 60.28%；最佳模型保存至 models/defect_classifier.joblib"
+    },
+    {
+      "step": "后端端到端验证",
+      "action": "启动 run_server.py，实测 /api/health、/api/detect、/api/records、/api/stats",
+      "result": "全部 200；detect 对 crazing 样例图返回 开裂/严重/置信度 1.0，写入数据库 record_id=1"
+    },
+    {
+      "step": "前端冒烟验证",
+      "action": "offscreen 模式创建 PyQt5 主窗口，验证关键组件与业务流程方法",
+      "result": "完成；窗口创建成功，open_image/run_detect/query_records 等方法齐全"
+    }
+  ],
+  "ai_error_cases": [
+    {
+      "issue": "POST /api/detect 返回 500：SQLite objects created in a thread can only be used in that same thread",
+      "cause": "Database 在初始化时创建单一 SQLite 连接，Flask 多线程处理请求导致跨线程使用连接（单线程 pytest 无法暴露该问题）",
+      "fix": "重写 app/backend/database.py：改用 threading.local 为每个线程维护独立连接，保证线程安全；重跑 22 个测试全部通过"
+    },
+    {
+      "issue": "scripts/train_model.py 直接运行报 ModuleNotFoundError: No module named 'app'",
+      "cause": "脚本位于 scripts/ 子目录，运行时项目根目录不在 sys.path，无法导入 app 包",
+      "fix": "脚本头部加入 sys.path.insert(0, 项目根目录)"
+    },
+    {
+      "issue": "数据重组脚本正则未匹配含连字符类别 rolled-in_scale",
+      "cause": "类别名含 '-'，初始正则 [a-z_]+ 不覆盖",
+      "fix": "正则改为 [a-z_\\-]+；并在重跑时发现清理逻辑误删 train 目录，改为只复制不删除源目录后重建成功"
+    }
+  ],
+  "notes": "上下文压缩前已备份。本阶段完成数据就绪（GitCode 源）、模型训练（RF 94.17%）、端到端集成验证与线程安全修复，系统达到可现场演示状态。"
+}
