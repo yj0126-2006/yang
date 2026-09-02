@@ -1,0 +1,84 @@
+{
+  "stage": "02-系统开发与集成",
+  "recorded_at": "2026-09-02",
+  "project": "基于机器视觉的工件表面缺陷检测系统设计与实现",
+  "repository": "https://github.com/yj0126-2006/yang",
+  "task_requirement": "制造智能技术课程设计任务书：完成系统开发与集成调试——实现完整 B/S 或 C/S 架构可运行 demo（前端 UI 走通完整业务流程、后端服务 API、数据库、≥3 个算法模块），通过自动化测试，达到可现场演示状态。",
+  "ai_tool": "豆包 AI（电脑端）",
+  "architecture": {
+    "type": "C/S 架构",
+    "frontend": "PyQt5 桌面端上位机（选择图像、调用检测、展示结果、历史查询）",
+    "backend": "Flask REST API（/api/detect、/api/records、/api/stats、/api/health）",
+    "database": "SQLite 默认 + MySQL 可选（数据库抽象层）",
+    "algorithms": [
+      "①数字图像处理（OpenCV）：预处理、边缘检测、阈值分割、形态学、连通域分析",
+      "②特征工程（统计/几何/纹理特征）：灰度统计、LBP、GLCM、缺陷几何特征",
+      "③机器学习分类（Scikit-learn）：SVM(RBF)+随机森林，输出置信度与严重等级"
+    ]
+  },
+  "key_prompts": [
+    {
+      "step": "环境准备",
+      "action": "在新电脑（用户 DELL）安装 Git、配置 Python 依赖（numpy/opencv/sklearn/flask/pymysql/PyQt5/pytest），登录 GitHub 并克隆仓库",
+      "result": "完成；数据需重新下载（仓库不含大数据）"
+    },
+    {
+      "step": "开发算法模块①图像处理",
+      "action": "编写 app/algorithms/image_processing.py：灰度化、滤波、CLAHE 增强、Canny 边缘、Otsu/自适应阈值、形态学清理、连通域分析",
+      "result": "完成，缺陷区域分割与定位可用"
+    },
+    {
+      "step": "开发算法模块②特征提取",
+      "action": "编写 app/algorithms/feature_extraction.py：统计特征（均值/方差/偏度/峰度/熵）、几何特征（面积/周长/长宽比/圆形度）、纹理特征（LBP/GLCM）",
+      "result": "完成；将 LBP 与 GLCM 从双重循环优化为 numpy 向量化，保证 1800 张图训练可行"
+    },
+    {
+      "step": "开发算法模块③机器学习分类",
+      "action": "编写 app/algorithms/classifier.py：SVM(RBF)+随机森林，训练/预测/持久化，置信度与严重等级判定；采用 CalibratedClassifierCV 规避 SVC(probability) 弃用警告",
+      "result": "完成"
+    },
+    {
+      "step": "开发数据库模块",
+      "action": "编写 app/backend/database.py：SQLite 默认 + MySQL 可选抽象层，检测记录表 CRUD 与统计",
+      "result": "完成（本机无 MySQL，默认 SQLite 保证可演示）"
+    },
+    {
+      "step": "开发后端 API",
+      "action": "编写 app/backend/api.py + service.py：Flask REST API 承载检测业务逻辑，含图像上传检测、历史查询、统计",
+      "result": "完成"
+    },
+    {
+      "step": "开发前端 UI",
+      "action": "编写 app/ui/main_window.py：PyQt5 上位机，图像显示、检测控制、结果展示、历史记录表格",
+      "result": "完成"
+    },
+    {
+      "step": "自动化测试",
+      "action": "编写 pytest 测试：图像处理、分类器、数据库、API 四类",
+      "result": "22 个测试全部通过"
+    },
+    {
+      "step": "模型训练",
+      "action": "编写 scripts/train_model.py，用 NEU 1800 张图像训练 SVM/随机森林，保存最佳模型并输出训练报告",
+      "result": "（待数据下载完成后执行）"
+    }
+  ],
+  "ai_error_cases": [
+    {
+      "issue": "API 测试 detect 接口返回 500",
+      "cause": "测试 fixture 将 detector 置为 None，导致调用链报错",
+      "fix": "改用真实服务实例（模型不存在时自动降级判定）"
+    },
+    {
+      "issue": "sklearn SVC(probability=True) 弃用警告",
+      "cause": "sklearn 1.9 起该参数被弃用",
+      "fix": "改用 CalibratedClassifierCV 提供概率输出"
+    },
+    {
+      "issue": "特征提取双重循环过慢",
+      "cause": "纯 Python 循环处理 1800 张图不可行",
+      "fix": "LBP/GLCM 改用 numpy 向量化实现"
+    }
+  ],
+  "notes": "上下文压缩前已备份。本阶段完成系统骨架开发与自动化测试，模型训练依赖数据下载完成。"
+}

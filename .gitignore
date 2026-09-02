@@ -9,6 +9,9 @@ venv/
 data/raw/NEU-DET/
 data/raw/*.zip
 
+# 运行时数据库（由系统自动生成）
+data/*.db
+
 # IDE
 .idea/
 .vscode/
